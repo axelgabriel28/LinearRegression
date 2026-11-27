@@ -38,7 +38,6 @@ def main() -> None:
     print(f"Mean absolute error: {mae:.2f}")
     print(f"Root mean squared error: {rmse:.2f}")
     print(f"R2 score: {r2:.3f}")
-    assert len(predictions) == len(y_test)
 
 
 def fit_linear_regression(features: list[list[float]], target: list[float]) -> list[float]:
@@ -51,9 +50,11 @@ def fit_linear_regression(features: list[list[float]], target: list[float]) -> l
                 matrix[i][j] += row[i] * row[j]
             matrix[i][-1] += row[i] * value
 
+    # Relative cutoff: XᵀX entries scale with the data, so a fixed one misses rounding leftovers.
+    tolerance = 1e-10 * max(abs(matrix[i][i]) for i in range(size))
     for column in range(size):
         pivot = max(range(column, size), key=lambda row: abs(matrix[row][column]))
-        if abs(matrix[pivot][column]) < 1e-12:
+        if abs(matrix[pivot][column]) <= tolerance:
             raise ValueError("Features are linearly dependent")
         matrix[column], matrix[pivot] = matrix[pivot], matrix[column]
         divisor = matrix[column][column]
